@@ -2,13 +2,16 @@
 import { computed, onMounted, onUnmounted, reactive, ref, type Component } from 'vue'
 import {
   ArrowUpRight,
-  BookOpen,
-  Code2,
   Compass,
+  Gamepad2,
+  Globe,
   Search,
-  Sparkles,
   X
 } from 'lucide-vue-next'
+
+const emit = defineEmits<{
+  openGames: []
+}>()
 
 interface NavItem {
   id: string
@@ -20,6 +23,7 @@ interface NavItem {
   accent: string
   glow: string
   icon: Component
+  internal?: boolean
 }
 
 interface SearchEngine {
@@ -32,37 +36,27 @@ interface SearchEngine {
 // 后续新增导航站点，直接在此数组中添加对象即可
 const navItems: NavItem[] = [
   {
-    id: 'github',
-    title: 'GitHub',
-    description: '全球开源代码托管、协作开发与技术探索宇宙',
-    url: 'https://github.com',
-    domain: 'github.com',
-    tag: 'DEV',
-    accent: '#38bdf8',
-    glow: 'rgba(56, 189, 248, 0.32)',
-    icon: Code2
+    id: 'kian-ddns',
+    title: 'Kian DDNS',
+    description: '个人动态域名解析与数字空间入口',
+    url: 'https://kian.ddns.ge/',
+    domain: 'kian.ddns.ge',
+    tag: 'SITE',
+    accent: '#818cf8',
+    glow: 'rgba(129, 140, 248, 0.32)',
+    icon: Globe
   },
   {
-    id: 'ai-lab',
-    title: 'ChatGPT',
-    description: '前沿人工智能对话、代码辅助与无限创意灵感引擎',
-    url: 'https://chatgpt.com',
-    domain: 'chatgpt.com',
-    tag: 'AI',
-    accent: '#e879f9',
-    glow: 'rgba(232, 121, 249, 0.32)',
-    icon: Sparkles
-  },
-  {
-    id: 'mdn-docs',
-    title: 'MDN Web Docs',
-    description: '现代 Web 标准、HTML/CSS/TS 与浏览器 API 权威文档',
-    url: 'https://developer.mozilla.org',
-    domain: 'developer.mozilla.org',
-    tag: 'DOCS',
-    accent: '#34d399',
-    glow: 'rgba(52, 211, 153, 0.32)',
-    icon: BookOpen
+    id: 'games-hub',
+    title: '游戏空间',
+    description: '圣诞树特效舞台、霓虹 2048 与圣诞记忆翻牌',
+    url: '#games',
+    domain: 'internal://games',
+    tag: 'GAMES',
+    accent: '#f472b6',
+    glow: 'rgba(244, 114, 182, 0.32)',
+    icon: Gamepad2,
+    internal: true
   }
 ]
 
@@ -122,7 +116,11 @@ const handleSearchSubmit = () => {
   if (activeEngineId.value === 'local') {
     const first = filteredItems.value[0]
     if (first) {
-      window.open(first.url, '_blank', 'noopener,noreferrer')
+      if (first.internal) {
+        emit('openGames')
+      } else {
+        window.open(first.url, '_blank', 'noopener,noreferrer')
+      }
     }
     return
   }
@@ -418,9 +416,15 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div class="clock-hud">
-          <span class="clock-time">{{ formattedTime }}</span>
-          <span class="clock-date">{{ formattedDate }}</span>
+        <div class="hud-actions">
+          <button type="button" class="hud-games-btn" @click="emit('openGames')">
+            <Gamepad2 :size="16" />
+            <span>游戏空间</span>
+          </button>
+          <div class="clock-hud">
+            <span class="clock-time">{{ formattedTime }}</span>
+            <span class="clock-date">{{ formattedDate }}</span>
+          </div>
         </div>
       </header>
 
@@ -504,10 +508,11 @@ onUnmounted(() => {
               v-for="item in filteredItems"
               :key="item.id"
               :href="item.url"
-              target="_blank"
-              rel="noopener noreferrer"
+              :target="item.internal ? undefined : '_blank'"
+              :rel="item.internal ? undefined : 'noopener noreferrer'"
               class="nav-card"
               :style="getCardStyle(item)"
+              @click="item.internal && ($event.preventDefault(), emit('openGames'))"
               @mousemove="handleCardMove(item.id, $event)"
               @mouseleave="handleCardLeave(item.id)"
             >
@@ -780,6 +785,34 @@ onUnmounted(() => {
     opacity: 0.45;
     transform: scale(0.8);
   }
+}
+
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.hud-games-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 114, 182, 0.35);
+  background: rgba(244, 114, 182, 0.12);
+  color: #f9a8d4;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.hud-games-btn:hover {
+  background: rgba(244, 114, 182, 0.22);
+  border-color: rgba(244, 114, 182, 0.65);
+  color: #fff;
+  transform: translateY(-1px);
 }
 
 .clock-hud {
@@ -1343,7 +1376,35 @@ onUnmounted(() => {
     display: none;
   }
 
-  .clock-hud {
+  .hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.hud-games-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 114, 182, 0.35);
+  background: rgba(244, 114, 182, 0.12);
+  color: #f9a8d4;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.hud-games-btn:hover {
+  background: rgba(244, 114, 182, 0.22);
+  border-color: rgba(244, 114, 182, 0.65);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.clock-hud {
     width: 100%;
     justify-content: space-between;
   }
