@@ -1,5 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  RotateCcw,
+  Undo2
+} from 'lucide-vue-next'
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 
@@ -276,14 +284,12 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="aurora-2048">
-    <div class="aurora-bg" aria-hidden="true"></div>
-
+  <div class="game-2048">
     <div class="game-shell">
       <header class="game-header">
         <div class="title-block">
           <h1 class="game-title">2048</h1>
-          <p class="game-subtitle">NEON AURORA</p>
+          <p class="game-subtitle">EDITION 4×4</p>
         </div>
 
         <div class="scores-row">
@@ -299,21 +305,26 @@ onUnmounted(() => {
       </header>
 
       <div class="controls-bar">
-        <button
-          type="button"
-          class="aurora-btn aurora-btn--secondary"
-          :disabled="!canUndo"
-          @click="undoMove"
-        >
-          撤销一步
-        </button>
-        <button
-          type="button"
-          class="aurora-btn aurora-btn--primary"
-          @click="newGame"
-        >
-          新游戏
-        </button>
+        <p class="controls-note">合并相同数字，合成 2048</p>
+        <div class="controls-actions">
+          <button
+            type="button"
+            class="ctrl-btn ctrl-btn--secondary"
+            :disabled="!canUndo"
+            @click="undoMove"
+          >
+            <Undo2 :size="14" :stroke-width="1.9" aria-hidden="true" />
+            <span>撤销</span>
+          </button>
+          <button
+            type="button"
+            class="ctrl-btn ctrl-btn--primary"
+            @click="newGame"
+          >
+            <RotateCcw :size="14" :stroke-width="1.9" aria-hidden="true" />
+            <span>新游戏</span>
+          </button>
+        </div>
       </div>
 
       <div
@@ -344,21 +355,22 @@ onUnmounted(() => {
         </div>
 
         <!-- Victory Overlay -->
-        <div v-if="showVictoryOverlay" class="board-overlay board-overlay--win">
+        <div v-if="showVictoryOverlay" class="board-overlay" role="dialog" aria-modal="true">
           <div class="overlay-card">
-            <h2 class="overlay-title">达成 2048！</h2>
-            <p class="overlay-desc">极光能量已满格，是否继续挑战更高分数？</p>
+            <p class="overlay-kicker">MILESTONE REACHED</p>
+            <h2 class="overlay-title">达成 2048</h2>
+            <p class="overlay-desc">当前得分 {{ score }}，是否继续挑战更高纪录？</p>
             <div class="overlay-actions">
               <button
                 type="button"
-                class="aurora-btn aurora-btn--primary"
+                class="ctrl-btn ctrl-btn--primary"
                 @click="continueEndless"
               >
                 继续无尽模式
               </button>
               <button
                 type="button"
-                class="aurora-btn aurora-btn--secondary"
+                class="ctrl-btn ctrl-btn--secondary"
                 @click="newGame"
               >
                 重新开始
@@ -368,14 +380,15 @@ onUnmounted(() => {
         </div>
 
         <!-- Game Over Overlay -->
-        <div v-else-if="isGameOver" class="board-overlay board-overlay--over">
+        <div v-else-if="isGameOver" class="board-overlay" role="dialog" aria-modal="true">
           <div class="overlay-card">
+            <p class="overlay-kicker">NO MORE MOVES</p>
             <h2 class="overlay-title">游戏结束</h2>
-            <p class="overlay-desc">当前得分：{{ score }}</p>
+            <p class="overlay-desc">本局得分：{{ score }}</p>
             <div class="overlay-actions">
               <button
                 type="button"
-                class="aurora-btn aurora-btn--primary"
+                class="ctrl-btn ctrl-btn--primary"
                 @click="newGame"
               >
                 再来一局
@@ -389,11 +402,11 @@ onUnmounted(() => {
       <div class="dpad" aria-label="方向控制">
         <button
           type="button"
-          class="dpad-btn dpad-up"
+          class="dpad-btn"
           aria-label="向上"
           @click="move('up')"
         >
-          ▲
+          <ArrowUp :size="18" :stroke-width="2" aria-hidden="true" />
         </button>
         <div class="dpad-middle">
           <button
@@ -402,7 +415,7 @@ onUnmounted(() => {
             aria-label="向左"
             @click="move('left')"
           >
-            ◀
+            <ArrowLeft :size="18" :stroke-width="2" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -410,7 +423,7 @@ onUnmounted(() => {
             aria-label="向下"
             @click="move('down')"
           >
-            ▼
+            <ArrowDown :size="18" :stroke-width="2" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -418,7 +431,7 @@ onUnmounted(() => {
             aria-label="向右"
             @click="move('right')"
           >
-            ▶
+            <ArrowRight :size="18" :stroke-width="2" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -429,35 +442,15 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.aurora-2048 {
-  position: relative;
-  min-height: 100%;
+.game-2048 {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px 16px;
-  background: #060914;
-  color: #e8f1ff;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  overflow: hidden;
   user-select: none;
-  box-sizing: border-box;
-}
-
-.aurora-bg {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.16), transparent 45%),
-    radial-gradient(circle at 80% 25%, rgba(56, 189, 248, 0.18), transparent 45%),
-    radial-gradient(circle at 50% 85%, rgba(168, 85, 247, 0.18), transparent 50%);
-  pointer-events: none;
 }
 
 .game-shell {
-  position: relative;
-  z-index: 1;
   width: 100%;
   max-width: 440px;
   display: flex;
@@ -474,105 +467,116 @@ onUnmounted(() => {
 
 .game-title {
   margin: 0;
-  font-size: 2.5rem;
+  font-size: 42px;
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.03em;
-  background: linear-gradient(135deg, #34d399, #38bdf8, #c084fc);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-shadow: 0 0 24px rgba(56, 189, 248, 0.25);
+  letter-spacing: -0.04em;
+  color: var(--ink-primary);
 }
 
 .game-subtitle {
-  margin: 4px 0 0;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  color: #7dd3fc;
-  opacity: 0.85;
+  margin: 5px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--accent);
 }
 
 .scores-row {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 
 .score-card {
-  min-width: 82px;
+  min-width: 86px;
   padding: 8px 14px;
-  border-radius: 12px;
-  background: rgba(15, 23, 42, 0.75);
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
   align-items: center;
-  backdrop-filter: blur(10px);
 }
 
 .score-card--best {
-  border-color: rgba(192, 132, 252, 0.35);
+  border-color: var(--border-strong);
+  background-color: var(--bg-subtle);
 }
 
 .score-label {
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: #94a3b8;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
 }
 
 .score-value {
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: #f8fafc;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary);
 }
 
 .controls-bar {
   display: flex;
-  justify-content: flex-end;
-  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.aurora-btn {
-  padding: 9px 16px;
-  border-radius: 10px;
-  font-size: 0.875rem;
+.controls-note {
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.controls-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
 }
 
-.aurora-btn:active:not(:disabled) {
-  transform: scale(0.96);
-}
-
-.aurora-btn:disabled {
-  opacity: 0.4;
+.ctrl-btn:disabled {
+  opacity: 0.42;
   cursor: not-allowed;
 }
 
-.aurora-btn--primary {
-  background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+.ctrl-btn--primary {
+  background-color: var(--ink-primary);
+  border-color: var(--ink-primary);
   color: #ffffff;
-  box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
 }
 
-.aurora-btn--primary:hover:not(:disabled) {
-  box-shadow: 0 0 24px rgba(139, 92, 246, 0.55);
+.ctrl-btn--primary:hover:not(:disabled) {
+  background-color: var(--accent);
+  border-color: var(--accent);
 }
 
-.aurora-btn--secondary {
-  background: rgba(30, 41, 59, 0.8);
-  color: #e2e8f0;
-  border-color: rgba(148, 163, 184, 0.3);
+.ctrl-btn--secondary {
+  background-color: var(--bg-card);
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
 }
 
-.aurora-btn--secondary:hover:not(:disabled) {
-  border-color: rgba(56, 189, 248, 0.6);
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.2);
+.ctrl-btn--secondary:hover:not(:disabled) {
+  border-color: var(--ink-primary);
 }
 
 .board-wrapper {
@@ -580,15 +584,11 @@ onUnmounted(() => {
   width: 100%;
   aspect-ratio: 1 / 1;
   padding: 12px;
-  border-radius: 18px;
-  background: rgba(15, 23, 42, 0.78);
-  border: 1px solid rgba(56, 189, 248, 0.28);
-  box-shadow:
-    0 12px 40px rgba(0, 0, 0, 0.55),
-    inset 0 0 24px rgba(56, 189, 248, 0.08);
-  backdrop-filter: blur(12px);
+  border-radius: var(--radius-lg);
+  background-color: #dcd6ca;
+  border: 1px solid var(--border-strong);
+  box-shadow: inset 0 2px 6px rgba(20, 20, 19, 0.06);
   touch-action: none;
-  box-sizing: border-box;
 }
 
 .board-grid {
@@ -602,36 +602,36 @@ onUnmounted(() => {
 
 .board-cell {
   position: relative;
-  border-radius: 12px;
-  background: rgba(30, 41, 59, 0.55);
-  border: 1px solid rgba(148, 163, 184, 0.1);
+  border-radius: var(--radius-md);
+  background-color: #cfc8ba;
 }
 
 .tile {
   width: 100%;
   height: 100%;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.75rem;
-  font-weight: 800;
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 700;
   letter-spacing: -0.02em;
-  transition: transform 0.12s ease;
+  box-shadow: 0 2px 5px rgba(20, 20, 19, 0.08);
 }
 
 .tile--new {
-  animation: tile-pop-in 0.18s ease-out;
+  animation: tile-pop-in 0.16s var(--ease-out);
 }
 
 .tile--merged {
-  animation: tile-merge-pop 0.22s ease-out;
+  animation: tile-merge-pop 0.2s var(--ease-out);
 }
 
 @keyframes tile-pop-in {
   0% {
-    transform: scale(0.4);
-    opacity: 0.2;
+    transform: scale(0.5);
+    opacity: 0.3;
   }
   100% {
     transform: scale(1);
@@ -641,103 +641,91 @@ onUnmounted(() => {
 
 @keyframes tile-merge-pop {
   0% {
-    transform: scale(0.85);
+    transform: scale(0.9);
   }
   50% {
-    transform: scale(1.14);
+    transform: scale(1.08);
   }
   100% {
     transform: scale(1);
   }
 }
 
-/* Distinct Neon Aurora palette per tile value */
+/* Tactile Ceramic / Braun Palette — High Contrast (>= 4.5:1) */
 .tile-2 {
-  background: rgba(30, 58, 138, 0.65);
-  color: #bae6fd;
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+  background-color: #faf8f4;
+  color: #1f1e1c;
+  border: 1px solid #e6e1d6;
 }
 
 .tile-4 {
-  background: rgba(15, 118, 110, 0.7);
-  color: #a7f3d0;
-  border: 1px solid rgba(52, 211, 153, 0.5);
-  box-shadow: 0 0 14px rgba(52, 211, 153, 0.28);
+  background-color: #efe7d8;
+  color: #1f1e1c;
+  border: 1px solid #dfd3be;
 }
 
 .tile-8 {
-  background: linear-gradient(135deg, #0284c7, #0d9488);
-  color: #ffffff;
-  box-shadow: 0 0 16px rgba(14, 165, 233, 0.45);
+  background-color: #e6b88a;
+  color: #1f1a14;
 }
 
 .tile-16 {
-  background: linear-gradient(135deg, #2563eb, #06b6d4);
+  background-color: #dc8656;
   color: #ffffff;
-  box-shadow: 0 0 18px rgba(37, 99, 235, 0.5);
 }
 
 .tile-32 {
-  background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+  background-color: #c84b31;
   color: #ffffff;
-  box-shadow: 0 0 20px rgba(79, 70, 229, 0.55);
 }
 
 .tile-64 {
-  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  background-color: #9f3320;
   color: #ffffff;
-  box-shadow: 0 0 22px rgba(124, 58, 237, 0.6);
 }
 
 .tile-128 {
-  background: linear-gradient(135deg, #9333ea, #ec4899);
+  background-color: #c9942c;
   color: #ffffff;
-  font-size: 1.5rem;
-  box-shadow: 0 0 24px rgba(236, 72, 153, 0.55);
+  font-size: 24px;
 }
 
 .tile-256 {
-  background: linear-gradient(135deg, #db2777, #f43f5e);
+  background-color: #a6741b;
   color: #ffffff;
-  font-size: 1.5rem;
-  box-shadow: 0 0 26px rgba(244, 63, 94, 0.6);
+  font-size: 24px;
 }
 
 .tile-512 {
-  background: linear-gradient(135deg, #ea580c, #ec4899);
+  background-color: #4b6b52;
   color: #ffffff;
-  font-size: 1.5rem;
-  box-shadow: 0 0 28px rgba(234, 88, 12, 0.6);
+  font-size: 24px;
 }
 
 .tile-1024 {
-  background: linear-gradient(135deg, #eab308, #f97316);
+  background-color: #1f4437;
   color: #ffffff;
-  font-size: 1.25rem;
-  box-shadow: 0 0 30px rgba(234, 179, 8, 0.65);
+  font-size: 20px;
 }
 
 .tile-2048 {
-  background: linear-gradient(135deg, #10b981, #06b6d4, #a855f7);
-  color: #ffffff;
-  font-size: 1.25rem;
-  box-shadow: 0 0 36px rgba(52, 211, 153, 0.85);
+  background-color: #141413;
+  color: #f3cf7a;
+  font-size: 20px;
 }
 
 .tile-super {
-  background: linear-gradient(135deg, #f43f5e, #a855f7, #38bdf8);
+  background-color: #141413;
   color: #ffffff;
-  font-size: 1.15rem;
-  box-shadow: 0 0 38px rgba(168, 85, 247, 0.9);
+  font-size: 18px;
 }
 
 .board-overlay {
   position: absolute;
   inset: 0;
-  border-radius: 18px;
-  background: rgba(6, 9, 20, 0.82);
-  backdrop-filter: blur(8px);
+  border-radius: var(--radius-lg);
+  background-color: rgba(245, 243, 238, 0.88);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -746,30 +734,42 @@ onUnmounted(() => {
 }
 
 .overlay-card {
-  text-align: center;
+  width: 100%;
   max-width: 300px;
+  padding: 24px 20px;
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  text-align: center;
+}
+
+.overlay-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  margin-bottom: 6px;
 }
 
 .overlay-title {
   margin: 0 0 8px;
-  font-size: 1.75rem;
-  font-weight: 800;
-  background: linear-gradient(135deg, #34d399, #38bdf8, #c084fc);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink-primary);
 }
 
 .overlay-desc {
   margin: 0 0 18px;
-  font-size: 0.95rem;
-  color: #cbd5e1;
+  font-size: 14px;
+  color: var(--ink-secondary);
 }
 
 .overlay-actions {
   display: flex;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -778,7 +778,7 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .dpad-middle {
@@ -788,32 +788,46 @@ onUnmounted(() => {
 
 .dpad-btn {
   width: 48px;
-  height: 40px;
-  border-radius: 10px;
-  border: 1px solid rgba(56, 189, 248, 0.3);
-  background: rgba(15, 23, 42, 0.8);
-  color: #7dd3fc;
-  font-size: 1rem;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-card);
+  color: var(--ink-primary);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+  box-shadow: var(--shadow-xs);
+  transition: background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
 
 .dpad-btn:hover {
-  background: rgba(30, 41, 59, 0.95);
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
-}
-
-.dpad-btn:active {
-  transform: scale(0.94);
+  border-color: var(--ink-primary);
+  background-color: var(--bg-subtle);
 }
 
 .hint-text {
-  margin: 0;
   text-align: center;
-  font-size: 0.75rem;
-  color: #64748b;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 480px) {
+  .tile {
+    font-size: 22px;
+  }
+
+  .tile-128,
+  .tile-256,
+  .tile-512 {
+    font-size: 19px;
+  }
+
+  .tile-1024,
+  .tile-2048,
+  .tile-super {
+    font-size: 16px;
+  }
 }
 </style>

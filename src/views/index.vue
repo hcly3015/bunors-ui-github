@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref, type Component } from 'vue'
+import { computed, onMounted, onUnmounted, ref, type Component } from 'vue'
 import {
   ArrowUpRight,
-  Compass,
   Gamepad2,
   Globe,
   Search,
@@ -15,13 +14,13 @@ const emit = defineEmits<{
 
 interface NavItem {
   id: string
+  index: string
   title: string
   description: string
   url: string
   domain: string
   tag: string
-  accent: string
-  glow: string
+  tone: 'accent' | 'pine'
   icon: Component
   internal?: boolean
 }
@@ -37,24 +36,24 @@ interface SearchEngine {
 const navItems: NavItem[] = [
   {
     id: 'kian-ddns',
+    index: '01',
     title: 'Kian DDNS',
-    description: '个人动态域名解析与数字空间入口',
+    description: '个人动态域名解析与数字空间入口，快速连接自托管服务',
     url: 'https://kian.ddns.ge/',
     domain: 'kian.ddns.ge',
     tag: 'SITE',
-    accent: '#818cf8',
-    glow: 'rgba(129, 140, 248, 0.32)',
+    tone: 'pine',
     icon: Globe
   },
   {
     id: 'games-hub',
-    title: '游戏空间',
-    description: '圣诞树特效舞台、霓虹 2048 与圣诞记忆翻牌',
+    index: '02',
+    title: '互动游戏工坊',
+    description: '冬夜圣诞树 3D 舞台、桌面版 2048 与节日记忆翻牌',
     url: '#games',
-    domain: 'internal://games',
-    tag: 'GAMES',
-    accent: '#f472b6',
-    glow: 'rgba(244, 114, 182, 0.32)',
+    domain: 'bunors / games',
+    tag: 'STUDIO',
+    tone: 'accent',
     icon: Gamepad2,
     internal: true
   }
@@ -162,64 +161,9 @@ const greeting = computed(() => {
   const h = now.value.getHours()
   if (h < 6) return '夜深了，注意休息'
   if (h < 12) return '早上好，开启高效一天'
-  if (h < 18) return '下午好，保持灵感在线'
-  return '晚上好，探索数字星海'
+  if (h < 18) return '下午好，保持专注与灵感'
+  return '晚上好，欢迎回到工作台'
 })
-
-// 卡片 3D 倾斜与光斑追踪状态
-interface CardTiltState {
-  mx: number
-  my: number
-  rx: number
-  ry: number
-  active: boolean
-}
-
-const cardStates = reactive<Record<string, CardTiltState>>({})
-
-const ensureCardState = (id: string): CardTiltState => {
-  if (!cardStates[id]) {
-    cardStates[id] = { mx: 50, my: 50, rx: 0, ry: 0, active: false }
-  }
-  return cardStates[id]
-}
-
-const handleCardMove = (id: string, event: MouseEvent) => {
-  const el = event.currentTarget as HTMLElement | null
-  if (!el) return
-  const rect = el.getBoundingClientRect()
-  const x = event.clientX - rect.left
-  const y = event.clientY - rect.top
-  const px = (x / rect.width) * 100
-  const py = (y / rect.height) * 100
-
-  const state = ensureCardState(id)
-  state.mx = px
-  state.my = py
-  state.rx = ((y / rect.height) - 0.5) * -10
-  state.ry = ((x / rect.width) - 0.5) * 10
-  state.active = true
-}
-
-const handleCardLeave = (id: string) => {
-  const state = ensureCardState(id)
-  state.rx = 0
-  state.ry = 0
-  state.active = false
-}
-
-const getCardStyle = (item: NavItem) => {
-  const state = ensureCardState(item.id)
-  return {
-    '--card-accent': item.accent,
-    '--card-glow': item.glow,
-    '--mx': `${state.mx}%`,
-    '--my': `${state.my}%`,
-    transform: state.active
-      ? `perspective(1000px) rotateX(${state.rx.toFixed(2)}deg) rotateY(${state.ry.toFixed(2)}deg) translateY(-6px)`
-      : 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px)'
-  }
-}
 
 // 快捷键：/ 或 Ctrl+K 聚焦搜索框，Esc 清空或失焦
 const handleGlobalKeydown = (e: KeyboardEvent) => {
@@ -239,470 +183,221 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
   }
 }
 
-// 互动星空粒子连线 Canvas
-const canvasRef = ref<HTMLCanvasElement | null>(null)
-let animationFrameId = 0
-
-interface Particle {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  radius: number
-  color: string
-  alpha: number
-}
-
-const initStarfield = () => {
-  const canvas = canvasRef.value
-  if (!canvas) return () => {}
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return () => {}
-
-  let width = window.innerWidth
-  let height = window.innerHeight
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
-
-  const colors = ['#38bdf8', '#818cf8', '#e879f9', '#34d399']
-  const mouse = { x: -9999, y: -9999 }
-  let particles: Particle[] = []
-
-  const resize = () => {
-    width = window.innerWidth
-    height = window.innerHeight
-    canvas.width = Math.floor(width * dpr)
-    canvas.height = Math.floor(height * dpr)
-    canvas.style.width = `${width}px`
-    canvas.style.height = `${height}px`
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-
-    const count = Math.min(Math.max(Math.floor((width * height) / 18000), 36), 88)
-    particles = Array.from({ length: count }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.35,
-      vy: (Math.random() - 0.5) * 0.35,
-      radius: Math.random() * 1.6 + 0.6,
-      color: colors[Math.floor(Math.random() * colors.length)],
-      alpha: Math.random() * 0.55 + 0.25
-    }))
-  }
-
-  const onMouseMove = (e: MouseEvent) => {
-    mouse.x = e.clientX
-    mouse.y = e.clientY
-  }
-
-  const onMouseLeave = () => {
-    mouse.x = -9999
-    mouse.y = -9999
-  }
-
-  const render = () => {
-    ctx.clearRect(0, 0, width, height)
-
-    for (let i = 0; i < particles.length; i++) {
-      const p = particles[i]
-      p.x += p.vx
-      p.y += p.vy
-
-      if (p.x < 0 || p.x > width) p.vx *= -1
-      if (p.y < 0 || p.y > height) p.vy *= -1
-
-      // 绘制粒子
-      ctx.beginPath()
-      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2)
-      ctx.fillStyle = p.color
-      ctx.globalAlpha = p.alpha
-      ctx.fill()
-
-      // 粒子间微弱连线
-      for (let j = i + 1; j < particles.length; j++) {
-        const q = particles[j]
-        const dx = p.x - q.x
-        const dy = p.y - q.y
-        const dist = Math.hypot(dx, dy)
-        if (dist < 120) {
-          ctx.beginPath()
-          ctx.moveTo(p.x, p.y)
-          ctx.lineTo(q.x, q.y)
-          ctx.strokeStyle = 'rgba(129, 140, 248, 0.14)'
-          ctx.globalAlpha = (1 - dist / 120) * 0.7
-          ctx.lineWidth = 0.8
-          ctx.stroke()
-        }
-      }
-
-      // 鼠标附近光束连线
-      const mdx = p.x - mouse.x
-      const mdy = p.y - mouse.y
-      const mdist = Math.hypot(mdx, mdy)
-      if (mdist < 160) {
-        ctx.beginPath()
-        ctx.moveTo(p.x, p.y)
-        ctx.lineTo(mouse.x, mouse.y)
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)'
-        ctx.globalAlpha = (1 - mdist / 160) * 0.9
-        ctx.lineWidth = 1
-        ctx.stroke()
-      }
-    }
-
-    ctx.globalAlpha = 1
-    animationFrameId = window.requestAnimationFrame(render)
-  }
-
-  resize()
-  render()
-
-  window.addEventListener('resize', resize)
-  window.addEventListener('mousemove', onMouseMove)
-  window.addEventListener('mouseleave', onMouseLeave)
-
-  return () => {
-    window.cancelAnimationFrame(animationFrameId)
-    window.removeEventListener('resize', resize)
-    window.removeEventListener('mousemove', onMouseMove)
-    window.removeEventListener('mouseleave', onMouseLeave)
-  }
-}
-
-let cleanupStarfield: (() => void) | undefined
-
 onMounted(() => {
   clockTimer = window.setInterval(() => {
     now.value = new Date()
   }, 1000)
   window.addEventListener('keydown', handleGlobalKeydown)
-  cleanupStarfield = initStarfield()
 })
 
 onUnmounted(() => {
   if (clockTimer) window.clearInterval(clockTimer)
   window.removeEventListener('keydown', handleGlobalKeydown)
-  cleanupStarfield?.()
 })
 </script>
 
 <template>
   <div class="portal-page">
-    <!-- 互动星空背景 -->
-    <canvas ref="canvasRef" class="starfield-canvas" aria-hidden="true" />
-
-    <!-- 动态极光光晕层 -->
-    <div class="aurora-layer" aria-hidden="true">
-      <div class="aurora-orb orb-1" />
-      <div class="aurora-orb orb-2" />
-      <div class="aurora-orb orb-3" />
-    </div>
-
-    <!-- 赛博透视网格底纹 -->
-    <div class="cyber-grid" aria-hidden="true" />
-
-    <!-- 主内容容器 -->
-    <div class="portal-shell">
-      <!-- 顶部 HUD 导航栏 -->
-      <header class="top-hud">
+    <!-- 顶部建筑感页眉 -->
+    <header class="masthead">
+      <div class="masthead-inner">
         <div class="brand">
-          <div class="brand-emblem">
-            <Compass class="brand-icon" :size="18" />
-          </div>
-          <div class="brand-meta">
-            <span class="brand-name">BUNORS</span>
-            <span class="status-pill">
-              <span class="status-dot" />
-              PORTAL ONLINE
+          <span class="brand-mark" aria-hidden="true">
+            <span class="mark-bar" />
+            <span class="mark-dots">
+              <span class="mark-dot" />
+              <span class="mark-dot mark-dot--accent" />
             </span>
+          </span>
+          <div class="brand-copy">
+            <span class="brand-name">BUNORS</span>
+            <span class="brand-edition">INDEX · 2026</span>
           </div>
         </div>
 
-        <div class="hud-actions">
-          <button type="button" class="hud-games-btn" @click="emit('openGames')">
-            <Gamepad2 :size="16" />
-            <span>游戏空间</span>
-          </button>
-          <div class="clock-hud">
+        <div class="masthead-right">
+          <div class="clock-readout" aria-label="当前时间">
             <span class="clock-time">{{ formattedTime }}</span>
+            <span class="clock-sep" aria-hidden="true">/</span>
             <span class="clock-date">{{ formattedDate }}</span>
           </div>
+          <button type="button" class="studio-btn" @click="emit('openGames')">
+            <Gamepad2 :size="15" :stroke-width="1.8" aria-hidden="true" />
+            <span>游戏工坊</span>
+          </button>
         </div>
-      </header>
+      </div>
+    </header>
 
-      <!-- Hero 区域与全局搜索框 -->
-      <main class="main-stage">
-        <section class="hero">
-          <div class="greeting-chip">
-            <span class="chip-spark" />
-            <span>{{ greeting }}</span>
-          </div>
-
+    <!-- 主内容区 -->
+    <main class="portal-main">
+      <!-- 编排式 Hero 与全局命令搜索栏 -->
+      <section class="hero-band">
+        <div class="hero-copy">
+          <p class="hero-eyebrow">{{ greeting }}</p>
           <h1 class="hero-title">
-            <span class="title-gradient">探索你的数字星海</span>
+            个人数字索引
+            <span class="hero-title-serif">Directory</span>
           </h1>
           <p class="hero-subtitle">
-            极简 · 极速 · 沉浸式个人网站导航入口，一键直达核心站点
+            克制、清晰、即时直达的常用站点与互动小游戏入口。
           </p>
+        </div>
 
-          <!-- 悬浮玻璃搜索栏 -->
-          <div class="search-wrapper">
-            <div class="engine-tabs" role="tablist" aria-label="搜索引擎切换">
-              <button
-                v-for="engine in searchEngines"
-                :key="engine.id"
-                type="button"
-                role="tab"
-                class="engine-tab"
-                :class="{ active: activeEngineId === engine.id }"
-                :aria-selected="activeEngineId === engine.id"
-                @click="activeEngineId = engine.id"
-              >
-                {{ engine.label }}
-              </button>
-            </div>
-
-            <form
-              class="search-box"
-              :class="{ focused: isSearchFocused }"
-              @submit.prevent="handleSearchSubmit"
+        <!-- 纸面命令搜索栏 -->
+        <div class="search-panel">
+          <div class="engine-tabs" role="tablist" aria-label="搜索引擎切换">
+            <button
+              v-for="engine in searchEngines"
+              :key="engine.id"
+              type="button"
+              role="tab"
+              class="engine-tab"
+              :class="{ active: activeEngineId === engine.id }"
+              :aria-selected="activeEngineId === engine.id"
+              @click="activeEngineId = engine.id"
             >
-              <Search class="search-icon" :size="18" />
-              <input
-                ref="searchInputRef"
-                v-model="searchQuery"
-                type="text"
-                class="search-input"
-                :placeholder="activeEngine.placeholder"
-                autocomplete="off"
-                @focus="isSearchFocused = true"
-                @blur="isSearchFocused = false"
-              />
-              <button
-                v-if="searchQuery"
-                type="button"
-                class="clear-btn"
-                aria-label="清空搜索"
-                @click="searchQuery = ''"
-              >
-                <X :size="15" />
-              </button>
-              <kbd v-else class="shortcut-badge">/</kbd>
-              <button type="submit" class="search-submit">
-                直达
-              </button>
-            </form>
-          </div>
-        </section>
-
-        <!-- 精选导航卡片区 -->
-        <section class="nav-section" aria-label="精选站点导航">
-          <div class="section-header">
-            <div class="section-title-group">
-              <span class="section-bar" />
-              <h2 class="section-title">精选入口</h2>
-            </div>
-            <span class="section-count">{{ filteredItems.length }} / {{ navItems.length }} 站点</span>
+              {{ engine.label }}
+            </button>
           </div>
 
-          <div v-if="filteredItems.length > 0" class="nav-grid">
-            <a
-              v-for="item in filteredItems"
-              :key="item.id"
-              :href="item.url"
-              :target="item.internal ? undefined : '_blank'"
-              :rel="item.internal ? undefined : 'noopener noreferrer'"
-              class="nav-card"
-              :style="getCardStyle(item)"
-              @click="item.internal && ($event.preventDefault(), emit('openGames'))"
-              @mousemove="handleCardMove(item.id, $event)"
-              @mouseleave="handleCardLeave(item.id)"
+          <form
+            class="search-bar"
+            :class="{ focused: isSearchFocused }"
+            @submit.prevent="handleSearchSubmit"
+          >
+            <Search class="search-icon" :size="17" :stroke-width="1.8" aria-hidden="true" />
+            <input
+              ref="searchInputRef"
+              v-model="searchQuery"
+              type="text"
+              class="search-input"
+              :placeholder="activeEngine.placeholder"
+              autocomplete="off"
+              @focus="isSearchFocused = true"
+              @blur="isSearchFocused = false"
+            />
+            <button
+              v-if="searchQuery"
+              type="button"
+              class="clear-btn"
+              aria-label="清空搜索"
+              @click="searchQuery = ''"
             >
-              <div class="card-spotlight" aria-hidden="true" />
-              <div class="card-border-glow" aria-hidden="true" />
+              <X :size="15" :stroke-width="1.8" aria-hidden="true" />
+            </button>
+            <kbd v-else class="shortcut-key">/</kbd>
+            <button type="submit" class="search-submit">
+              直达
+            </button>
+          </form>
+        </div>
+      </section>
 
-              <div class="card-inner">
-                <div class="card-top">
-                  <div class="card-icon-wrap">
-                    <component :is="item.icon" :size="24" class="card-icon" />
-                  </div>
-                  <div class="card-top-right">
-                    <span class="card-tag">{{ item.tag }}</span>
-                    <span class="card-arrow">
-                      <ArrowUpRight :size="18" />
-                    </span>
-                  </div>
-                </div>
+      <!-- 瑞士编号索引网格 -->
+      <section class="directory-section" aria-label="精选站点导航">
+        <div class="section-bar">
+          <div class="section-heading">
+            <span class="section-index">01</span>
+            <h2 class="section-title">精选入口</h2>
+          </div>
+          <span class="section-meta">{{ filteredItems.length }} / {{ navItems.length }} ENTRIES</span>
+        </div>
 
-                <div class="card-body">
-                  <h3 class="card-title">{{ item.title }}</h3>
-                  <p class="card-desc">{{ item.description }}</p>
-                </div>
-
-                <div class="card-footer">
-                  <span class="card-domain">{{ item.domain }}</span>
-                  <span class="card-launch">点击访问</span>
-                </div>
+        <div v-if="filteredItems.length > 0" class="directory-grid">
+          <a
+            v-for="item in filteredItems"
+            :key="item.id"
+            :href="item.url"
+            :target="item.internal ? undefined : '_blank'"
+            :rel="item.internal ? undefined : 'noopener noreferrer'"
+            class="entry-card"
+            :class="`entry-card--${item.tone}`"
+            @click="item.internal && ($event.preventDefault(), emit('openGames'))"
+          >
+            <div class="entry-top">
+              <div class="entry-icon-frame">
+                <component :is="item.icon" :size="20" :stroke-width="1.75" aria-hidden="true" />
               </div>
-            </a>
-          </div>
-
-          <!-- 无匹配时的快捷提示 -->
-          <div v-else class="empty-state">
-            <p class="empty-text">当前导航中未找到 “{{ searchQuery }}”</p>
-            <div class="empty-actions">
-              <button type="button" class="empty-btn primary" @click="searchOnGoogleFallback">
-                在 Google 搜索
-              </button>
-              <button type="button" class="empty-btn" @click="searchQuery = ''">
-                重置筛选
-              </button>
+              <div class="entry-badges">
+                <span class="entry-num">{{ item.index }}</span>
+                <span class="entry-tag">{{ item.tag }}</span>
+              </div>
             </div>
-          </div>
-        </section>
-      </main>
 
-      <!-- 底部极简信息栏 -->
-      <footer class="portal-footer">
+            <div class="entry-body">
+              <h3 class="entry-title">{{ item.title }}</h3>
+              <p class="entry-desc">{{ item.description }}</p>
+            </div>
+
+            <div class="entry-footer">
+              <span class="entry-domain">{{ item.domain }}</span>
+              <span class="entry-cta">
+                <span>进入</span>
+                <ArrowUpRight class="entry-arrow" :size="15" :stroke-width="1.8" aria-hidden="true" />
+              </span>
+            </div>
+          </a>
+        </div>
+
+        <!-- 无匹配时的快捷提示 -->
+        <div v-else class="empty-state">
+          <p class="empty-text">当前索引中未找到 “{{ searchQuery }}”</p>
+          <div class="empty-actions">
+            <button type="button" class="btn-solid" @click="searchOnGoogleFallback">
+              在 Google 搜索
+            </button>
+            <button type="button" class="btn-ghost" @click="searchQuery = ''">
+              重置筛选
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 极简编排页脚 -->
+    <footer class="portal-footer">
+      <div class="footer-inner">
         <div class="footer-hints">
-          <span><kbd>/</kbd> 快速搜索</span>
-          <span class="divider">·</span>
+          <span><kbd>/</kbd> 聚焦搜索</span>
+          <span class="footer-dot" aria-hidden="true">·</span>
           <span><kbd>Enter</kbd> 一键直达</span>
-          <span class="divider">·</span>
-          <span>更多站点持续扩展中</span>
+          <span class="footer-dot" aria-hidden="true">·</span>
+          <span><kbd>Esc</kbd> 清空输入</span>
         </div>
         <div class="footer-copy">© 2026 BUNORS</div>
-      </footer>
-    </div>
+      </div>
+    </footer>
   </div>
 </template>
 
 <style scoped>
 .portal-page {
-  position: relative;
   min-height: 100vh;
-  width: 100%;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 50% -10%, rgba(56, 189, 248, 0.14), transparent 55%),
-    radial-gradient(circle at 85% 20%, rgba(168, 85, 247, 0.12), transparent 45%),
-    #05070e;
-}
-
-.starfield-canvas {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-/* 极光流动光球 */
-.aurora-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.aurora-orb {
-  position: absolute;
-  border-radius: 999px;
-  filter: blur(95px);
-  opacity: 0.42;
-  will-change: transform;
-}
-
-.orb-1 {
-  width: 520px;
-  height: 520px;
-  top: -160px;
-  left: -120px;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.55), transparent 70%);
-  animation: floatOrb1 16s ease-in-out infinite alternate;
-}
-
-.orb-2 {
-  width: 480px;
-  height: 480px;
-  top: 12%;
-  right: -140px;
-  background: radial-gradient(circle, rgba(192, 132, 252, 0.5), transparent 70%);
-  animation: floatOrb2 19s ease-in-out infinite alternate;
-}
-
-.orb-3 {
-  width: 440px;
-  height: 440px;
-  bottom: -180px;
-  left: 35%;
-  background: radial-gradient(circle, rgba(52, 211, 153, 0.36), transparent 70%);
-  animation: floatOrb3 22s ease-in-out infinite alternate;
-}
-
-@keyframes floatOrb1 {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  100% {
-    transform: translate3d(80px, 60px, 0) scale(1.12);
-  }
-}
-
-@keyframes floatOrb2 {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  100% {
-    transform: translate3d(-70px, 90px, 0) scale(1.15);
-  }
-}
-
-@keyframes floatOrb3 {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  100% {
-    transform: translate3d(60px, -70px, 0) scale(1.08);
-  }
-}
-
-/* 细微赛博网格 */
-.cyber-grid {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
-}
-
-/* 主体容器 */
-.portal-shell {
-  position: relative;
-  z-index: 1;
-  min-height: 100vh;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 28px 24px 32px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
 }
 
-/* 顶部 HUD */
-.top-hud {
+/* 顶部建筑感页眉 */
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: rgba(245, 243, 238, 0.9);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+
+.masthead-inner {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 14px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 12px 18px;
-  border-radius: 18px;
-  background: rgba(10, 15, 29, 0.56);
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  backdrop-filter: blur(18px);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
 }
 
 .brand {
@@ -711,270 +406,234 @@ onUnmounted(() => {
   gap: 12px;
 }
 
-.brand-emblem {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(192, 132, 252, 0.22));
-  border: 1px solid rgba(125, 211, 252, 0.35);
-  box-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
-}
-
-.brand-icon {
-  color: #7dd3fc;
-  animation: spinSlow 14s linear infinite;
-}
-
-@keyframes spinSlow {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.brand-meta {
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  background-color: var(--ink-primary);
   display: flex;
   align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px;
+  flex-shrink: 0;
+}
+
+.mark-bar {
+  width: 7px;
+  height: 18px;
+  border-radius: 1.5px;
+  background-color: var(--bg-paper);
+}
+
+.mark-dots {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mark-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--bg-paper);
+}
+
+.mark-dot--accent {
+  background-color: var(--accent);
+}
+
+.brand-copy {
+  display: flex;
+  align-items: baseline;
   gap: 10px;
 }
 
 .brand-name {
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  background: linear-gradient(90deg, #f8fafc, #7dd3fc);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ink-primary);
 }
 
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: #6ee7b7;
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(52, 211, 153, 0.28);
+.brand-edition {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
 }
 
-.status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #34d399;
-  box-shadow: 0 0 10px #34d399;
-  animation: pulseDot 2s ease-in-out infinite;
-}
-
-@keyframes pulseDot {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.45;
-    transform: scale(0.8);
-  }
-}
-
-.hud-actions {
+.masthead-right {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 
-.hud-games-btn {
+.clock-readout {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(244, 114, 182, 0.35);
-  background: rgba(244, 114, 182, 0.12);
-  color: #f9a8d4;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.hud-games-btn:hover {
-  background: rgba(244, 114, 182, 0.22);
-  border-color: rgba(244, 114, 182, 0.65);
-  color: #fff;
-  transform: translateY(-1px);
-}
-
-.clock-hud {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .clock-time {
-  font-size: 18px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.06em;
-  color: #f1f5f9;
+  color: var(--ink-primary);
+  font-weight: 600;
 }
 
-.clock-date {
-  font-size: 12px;
-  color: var(--text-secondary);
+.clock-sep {
+  color: var(--border-strong);
 }
 
-/* 中央舞台 */
-.main-stage {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 48px 0 40px;
-  gap: 48px;
-}
-
-/* Hero 区 */
-.hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.greeting-chip {
+.studio-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  margin-bottom: 20px;
-  border-radius: 999px;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--ink-primary);
+  background-color: var(--ink-primary);
+  color: #ffffff;
   font-size: 13px;
-  color: #cbd5e1;
-  background: rgba(30, 41, 59, 0.55);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  backdrop-filter: blur(12px);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
 
-.chip-spark {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #38bdf8, #e879f9);
-  box-shadow: 0 0 12px #38bdf8;
+.studio-btn:hover {
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* 主内容区 */
+.portal-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 56px 24px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+}
+
+/* Hero + 命令搜索区 */
+.hero-band {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.hero-copy {
+  max-width: 680px;
+}
+
+.hero-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  margin-bottom: 12px;
 }
 
 .hero-title {
-  font-size: clamp(34px, 6vw, 58px);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.12;
-  margin-bottom: 14px;
+  font-size: clamp(32px, 5vw, 48px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--ink-primary);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 14px;
 }
 
-.title-gradient {
-  background: linear-gradient(110deg, #ffffff 10%, #7dd3fc 42%, #c084fc 72%, #34d399 100%);
-  background-size: 220% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: shimmerText 7s linear infinite;
-}
-
-@keyframes shimmerText {
-  to {
-    background-position: 220% center;
-  }
+.hero-title-serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(36px, 5.4vw, 54px);
+  color: var(--ink-muted);
+  letter-spacing: 0;
 }
 
 .hero-subtitle {
-  max-width: 540px;
+  margin-top: 12px;
   font-size: 15px;
-  line-height: 1.6;
-  color: var(--text-secondary);
-  margin-bottom: 32px;
+  color: var(--ink-secondary);
+  line-height: 1.65;
 }
 
-/* 搜索框区域 */
-.search-wrapper {
-  width: 100%;
-  max-width: 640px;
+/* 搜索面板 */
+.search-panel {
+  max-width: 720px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .engine-tabs {
   display: inline-flex;
-  padding: 4px;
+  flex-wrap: wrap;
   gap: 4px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.65);
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  backdrop-filter: blur(12px);
+  align-self: flex-start;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border);
 }
 
 .engine-tab {
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
   border: none;
   background: transparent;
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 12px;
+  color: var(--ink-secondary);
+  font-size: 13px;
   font-weight: 500;
-  color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.22s ease;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .engine-tab:hover {
-  color: #f8fafc;
+  color: var(--ink-primary);
 }
 
 .engine-tab.active {
-  color: #05070e;
+  background-color: var(--bg-card);
+  color: var(--ink-primary);
   font-weight: 600;
-  background: linear-gradient(135deg, #7dd3fc, #c4b5fd);
-  box-shadow: 0 4px 14px rgba(125, 211, 252, 0.35);
+  box-shadow: var(--shadow-xs);
 }
 
-.search-box {
-  width: 100%;
+.search-bar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 8px 8px 18px;
-  border-radius: 18px;
-  background: rgba(11, 17, 32, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  backdrop-filter: blur(22px);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
-  transition:
-    border-color 0.25s ease,
-    box-shadow 0.25s ease,
-    transform 0.25s ease;
+  gap: 10px;
+  padding: 7px 7px 7px 16px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
-.search-box.focused {
-  border-color: rgba(125, 211, 252, 0.65);
-  box-shadow:
-    0 0 0 4px rgba(56, 189, 248, 0.14),
-    0 20px 50px rgba(0, 0, 0, 0.45);
-  transform: translateY(-1px);
+.search-bar.focused {
+  border-color: var(--ink-primary);
+  box-shadow: 0 0 0 3px rgba(20, 20, 19, 0.08);
 }
 
 .search-icon {
-  color: #7dd3fc;
+  color: var(--ink-muted);
   flex-shrink: 0;
 }
 
@@ -982,449 +641,359 @@ onUnmounted(() => {
   flex: 1;
   min-width: 0;
   border: none;
-  outline: none;
   background: transparent;
   font-size: 15px;
-  color: #f8fafc;
+  color: var(--ink-primary);
+  outline: none;
+  padding: 8px 0;
 }
 
 .search-input::placeholder {
-  color: #64748b;
+  color: var(--ink-muted);
 }
 
 .clear-btn {
   width: 28px;
   height: 28px;
+  border-radius: var(--radius-sm);
   border: none;
-  border-radius: 50%;
+  background-color: var(--bg-subtle);
+  color: var(--ink-secondary);
   display: grid;
   place-items: center;
-  background: rgba(148, 163, 184, 0.14);
-  color: #cbd5e1;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 
 .clear-btn:hover {
-  background: rgba(148, 163, 184, 0.28);
+  background-color: var(--border);
+  color: var(--ink-primary);
 }
 
-.shortcut-badge {
-  padding: 3px 8px;
-  border-radius: 7px;
+.shortcut-key {
+  padding: 2px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background-color: var(--bg-paper);
+  font-family: var(--font-mono);
   font-size: 12px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: #94a3b8;
-  background: rgba(30, 41, 59, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: var(--ink-muted);
 }
 
 .search-submit {
+  padding: 9px 18px;
+  border-radius: var(--radius-sm);
   border: none;
-  padding: 10px 20px;
-  border-radius: 12px;
+  background-color: var(--ink-primary);
+  color: #ffffff;
   font-size: 14px;
   font-weight: 600;
-  color: #05070e;
-  background: linear-gradient(135deg, #38bdf8, #818cf8);
   cursor: pointer;
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
-    filter 0.2s ease;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
 .search-submit:hover {
-  filter: brightness(1.08);
-  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.35);
+  background-color: var(--accent);
 }
 
-.search-submit:active {
-  transform: scale(0.97);
-}
-
-/* 导航卡片区 */
-.nav-section {
-  width: 100%;
-}
-
-.section-header {
+/* 瑞士编号索引网格 */
+.directory-section {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 18px;
-  padding: 0 4px;
-}
-
-.section-title-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .section-bar {
-  width: 4px;
-  height: 16px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #38bdf8, #c084fc);
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.section-index {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
 }
 
 .section-title {
   font-size: 15px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  color: #e2e8f0;
+  color: var(--ink-primary);
+  letter-spacing: 0.02em;
 }
 
-.section-count {
-  font-size: 12px;
-  color: var(--text-muted);
+.section-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
 }
 
-.nav-grid {
+.directory-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 18px;
 }
 
-.nav-card {
-  position: relative;
-  display: block;
-  border-radius: 22px;
-  padding: 1px;
-  background: rgba(148, 163, 184, 0.16);
-  transition:
-    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.28s ease;
-  will-change: transform;
-  overflow: hidden;
-}
-
-.nav-card:hover {
-  box-shadow:
-    0 24px 50px rgba(0, 0, 0, 0.45),
-    0 0 36px var(--card-glow);
-}
-
-.card-border-glow {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  opacity: 0;
-  background: radial-gradient(
-    320px circle at var(--mx) var(--my),
-    var(--card-accent),
-    transparent 65%
-  );
-  transition: opacity 0.28s ease;
-  pointer-events: none;
-}
-
-.nav-card:hover .card-border-glow {
-  opacity: 0.9;
-}
-
-.card-inner {
-  position: relative;
-  z-index: 1;
-  height: 100%;
-  min-height: 210px;
-  padding: 24px;
-  border-radius: 21px;
-  background: linear-gradient(160deg, rgba(15, 23, 42, 0.88), rgba(7, 11, 22, 0.94));
-  backdrop-filter: blur(20px);
+.entry-card {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  overflow: hidden;
+  gap: 20px;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  transition: border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
 }
 
-.card-spotlight {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  opacity: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    280px circle at var(--mx) var(--my),
-    var(--card-glow),
-    transparent 70%
-  );
-  transition: opacity 0.28s ease;
+.entry-card:hover {
+  border-color: var(--ink-primary);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
 }
 
-.nav-card:hover .card-spotlight {
-  opacity: 0.45;
-}
-
-.card-top {
-  position: relative;
-  z-index: 3;
+.entry-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  margin-bottom: 22px;
+  gap: 12px;
 }
 
-.card-icon-wrap {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
+.entry-icon-frame {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
   display: grid;
   place-items: center;
-  background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  color: var(--card-accent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  transition:
-    transform 0.28s ease,
-    border-color 0.28s ease,
-    box-shadow 0.28s ease;
+  border: 1px solid var(--border);
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
+  transition: background-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
 }
 
-.nav-card:hover .card-icon-wrap {
-  transform: scale(1.06) translateY(-2px);
-  border-color: var(--card-accent);
-  box-shadow: 0 0 24px var(--card-glow);
+.entry-card--accent:hover .entry-icon-frame {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
 }
 
-.card-top-right {
+.entry-card--pine:hover .entry-icon-frame {
+  background-color: var(--pine);
+  border-color: var(--pine);
+  color: #ffffff;
+}
+
+.entry-badges {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.card-tag {
-  padding: 4px 10px;
-  border-radius: 999px;
+.entry-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.entry-tag {
+  font-family: var(--font-mono);
   font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background-color: var(--bg-subtle);
+  color: var(--ink-secondary);
+}
+
+.entry-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.entry-title {
+  font-size: 19px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--card-accent);
-  background: rgba(15, 23, 42, 0.75);
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  letter-spacing: -0.015em;
+  color: var(--ink-primary);
 }
 
-.card-arrow {
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  color: #94a3b8;
-  background: rgba(30, 41, 59, 0.5);
-  transition:
-    transform 0.25s ease,
-    color 0.25s ease,
-    background 0.25s ease;
-}
-
-.nav-card:hover .card-arrow {
-  color: #f8fafc;
-  background: rgba(255, 255, 255, 0.12);
-  transform: translate(2px, -2px);
-}
-
-.card-body {
-  position: relative;
-  z-index: 3;
-  margin-bottom: 20px;
-}
-
-.card-title {
-  font-size: 20px;
-  font-weight: 700;
-  color: #f8fafc;
-  margin-bottom: 8px;
-  letter-spacing: -0.01em;
-}
-
-.card-desc {
-  font-size: 13.5px;
+.entry-desc {
+  font-size: 14px;
   line-height: 1.6;
-  color: var(--text-secondary);
+  color: var(--ink-secondary);
 }
 
-.card-footer {
-  position: relative;
-  z-index: 3;
-  padding-top: 14px;
-  border-top: 1px solid rgba(148, 163, 184, 0.12);
+.entry-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding-top: 14px;
+  border-top: 1px solid var(--bg-subtle);
+}
+
+.entry-domain {
+  font-family: var(--font-mono);
   font-size: 12px;
+  color: var(--ink-muted);
 }
 
-.card-domain {
-  color: var(--text-muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-.card-launch {
-  color: var(--card-accent);
+.entry-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
   font-weight: 600;
-  opacity: 0.78;
-  transition: opacity 0.25s ease;
+  color: var(--ink-primary);
 }
 
-.nav-card:hover .card-launch {
-  opacity: 1;
+.entry-arrow {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.entry-card:hover .entry-arrow {
+  transform: translate(2px, -2px);
 }
 
 /* 空状态 */
 .empty-state {
   padding: 44px 24px;
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--border-strong);
+  background-color: var(--bg-card);
   text-align: center;
-  background: rgba(15, 23, 42, 0.55);
-  border: 1px dashed rgba(148, 163, 184, 0.24);
-  backdrop-filter: blur(14px);
 }
 
 .empty-text {
   font-size: 15px;
-  color: #cbd5e1;
+  color: var(--ink-secondary);
   margin-bottom: 18px;
 }
 
 .empty-actions {
   display: flex;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
-.empty-btn {
-  padding: 9px 18px;
-  border-radius: 10px;
-  border: 1px solid rgba(148, 163, 184, 0.26);
-  background: rgba(30, 41, 59, 0.7);
-  color: #e2e8f0;
+.btn-solid,
+.btn-ghost {
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
   font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.empty-btn:hover {
-  border-color: rgba(148, 163, 184, 0.5);
-}
-
-.empty-btn.primary {
-  border-color: transparent;
-  color: #05070e;
   font-weight: 600;
-  background: linear-gradient(135deg, #38bdf8, #818cf8);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.btn-solid {
+  border: 1px solid var(--ink-primary);
+  background-color: var(--ink-primary);
+  color: #ffffff;
+}
+
+.btn-solid:hover {
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+
+.btn-ghost {
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-card);
+  color: var(--ink-primary);
+}
+
+.btn-ghost:hover {
+  border-color: var(--ink-primary);
 }
 
 /* 页脚 */
 .portal-footer {
+  border-top: 1px solid var(--border);
+  background-color: var(--bg-paper);
+}
+
+.footer-inner {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 18px 24px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding-top: 18px;
-  border-top: 1px solid rgba(148, 163, 184, 0.1);
+  gap: 12px;
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--ink-muted);
 }
 
 .footer-hints {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 
 .footer-hints kbd {
-  padding: 2px 6px;
-  border-radius: 5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-card);
+  font-family: var(--font-mono);
   font-size: 11px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: #cbd5e1;
-  background: rgba(30, 41, 59, 0.8);
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  color: var(--ink-primary);
 }
 
-.divider {
-  opacity: 0.4;
+.footer-dot {
+  color: var(--border-strong);
 }
 
 .footer-copy {
-  letter-spacing: 0.08em;
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
 }
 
-/* 响应式 */
-@media (max-width: 900px) {
-  .nav-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 640px) {
-  .portal-shell {
-    padding: 18px 16px 24px;
+@media (max-width: 680px) {
+  .masthead-inner {
+    padding: 12px 16px;
   }
 
-  .top-hud {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .status-pill {
+  .brand-edition,
+  .clock-readout {
     display: none;
   }
 
-  .hud-actions {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.hud-games-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(244, 114, 182, 0.35);
-  background: rgba(244, 114, 182, 0.12);
-  color: #f9a8d4;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.hud-games-btn:hover {
-  background: rgba(244, 114, 182, 0.22);
-  border-color: rgba(244, 114, 182, 0.65);
-  color: #fff;
-  transform: translateY(-1px);
-}
-
-.clock-hud {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .main-stage {
-    padding: 32px 0;
+  .portal-main {
+    padding: 36px 16px 48px;
     gap: 36px;
   }
 
-  .nav-grid {
+  .directory-grid {
     grid-template-columns: 1fr;
   }
 
-  .search-submit {
-    padding: 10px 14px;
-  }
-
-  .portal-footer {
-    flex-direction: column;
-    align-items: flex-start;
+  .footer-inner {
+    padding: 16px;
   }
 }
 </style>

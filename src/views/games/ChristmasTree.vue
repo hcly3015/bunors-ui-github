@@ -1,5 +1,15 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import {
+  ChevronDown,
+  ChevronUp,
+  Send,
+  Sparkles,
+  TreePine,
+  Volume2,
+  VolumeX,
+  Wand2
+} from 'lucide-vue-next'
 
 type ThemeKey = 'classic' | 'aurora' | 'cyber' | 'gold'
 type LightModeKey = 'spiral' | 'breath' | 'rainbow' | 'twinkle'
@@ -123,11 +133,11 @@ const SNOW_DENSITY: Record<SnowDensityKey, { label: string; count: number }> = {
 }
 
 const BLESSINGS = [
-  '🎄 圣诞快乐！愿你被温柔与星光包围',
-  '✨ 愿新年万事胜意，所求皆如愿',
-  '🎁 惊喜降临：愿好运与幸福常伴你左右',
-  '❄️ 冬日虽寒，愿你心怀暖阳，岁岁平安',
-  '🌟 愿你的每个梦想都能在星光下闪闪发光'
+  '圣诞快乐，愿你被温柔与星光包围',
+  '愿新年万事胜意，所求皆如愿',
+  '惊喜降临：愿好运与幸福常伴你左右',
+  '冬日虽寒，愿你心怀暖阳，岁岁平安',
+  '愿你的每个梦想都能在星光下闪闪发光'
 ]
 
 const stageRef = ref<HTMLDivElement | null>(null)
@@ -1490,7 +1500,7 @@ function drawParticlesAndCursor(ctx: CanvasRenderingContext2D) {
       burstFirework(m.tx, m.ty, 84)
       twinkleWaveTime = performance.now()
       playWishImpactChord()
-      showToast(`✨ ${m.text}`)
+      showToast(m.text)
 
       lanterns.push({
         x: m.tx + (Math.random() - 0.5) * 60,
@@ -1723,43 +1733,54 @@ onUnmounted(() => {
       @pointerleave="onPointerLeave"
     />
 
-    <!-- Floating Golden Wish / Blessing Banner -->
+    <!-- Floating Wish / Blessing Banner -->
     <transition name="wish-fade">
-      <div v-if="activeToast" :key="activeToast.id" class="wish-banner">
+      <div v-if="activeToast" :key="activeToast.id" class="wish-banner" role="status">
+        <Sparkles :size="14" :stroke-width="1.8" aria-hidden="true" />
         <span class="wish-content">{{ activeToast.text }}</span>
       </div>
     </transition>
 
-    <!-- Collapsible Glass HUD -->
+    <!-- Architectural Cinema Lighting HUD -->
     <div class="hud-container" :class="{ collapsed: hudCollapsed }">
       <div class="hud-header">
-        <span class="hud-title">🎄 梦幻圣诞夜</span>
+        <span class="hud-title">
+          <TreePine :size="15" :stroke-width="1.8" aria-hidden="true" />
+          <span>冬夜舞台控制台</span>
+        </span>
         <div class="hud-header-actions">
           <button
+            type="button"
             class="icon-btn"
             :class="{ active: musicEnabled }"
+            :aria-label="musicEnabled ? '关闭八音盒' : '开启八音盒'"
             title="八音盒开关"
             @click="toggleMusic"
           >
-            {{ musicEnabled ? '🎵' : '🔇' }}
+            <Volume2 v-if="musicEnabled" :size="14" :stroke-width="1.8" aria-hidden="true" />
+            <VolumeX v-else :size="14" :stroke-width="1.8" aria-hidden="true" />
           </button>
           <button
+            type="button"
             class="icon-btn"
+            :aria-label="hudCollapsed ? '展开控制面板' : '收起控制面板'"
             :title="hudCollapsed ? '展开控制面板' : '收起控制面板'"
             @click="hudCollapsed = !hudCollapsed"
           >
-            {{ hudCollapsed ? '▾' : '▴' }}
+            <ChevronDown v-if="hudCollapsed" :size="15" :stroke-width="1.8" aria-hidden="true" />
+            <ChevronUp v-else :size="15" :stroke-width="1.8" aria-hidden="true" />
           </button>
         </div>
       </div>
 
       <div v-show="!hudCollapsed" class="hud-body">
         <div class="hud-section">
-          <div class="section-label">主题配色</div>
+          <div class="section-label">THEME · 主题配色</div>
           <div class="chip-grid">
             <button
               v-for="t in THEMES"
               :key="t.key"
+              type="button"
               class="chip-btn"
               :class="{ active: currentTheme === t.key }"
               @click="currentTheme = t.key"
@@ -1770,11 +1791,12 @@ onUnmounted(() => {
         </div>
 
         <div class="hud-section">
-          <div class="section-label">灯光秀模式</div>
+          <div class="section-label">LIGHTING · 灯光秀模式</div>
           <div class="chip-grid">
             <button
               v-for="m in LIGHT_MODES"
               :key="m.key"
+              type="button"
               class="chip-btn"
               :class="{ active: lightMode === m.key }"
               @click="lightMode = m.key"
@@ -1785,11 +1807,12 @@ onUnmounted(() => {
         </div>
 
         <div class="hud-section">
-          <div class="section-label">雪花密度</div>
+          <div class="section-label">SNOWFALL · 雪花密度</div>
           <div class="chip-row">
             <button
               v-for="(cfg, key) in SNOW_DENSITY"
               :key="key"
+              type="button"
               class="chip-btn"
               :class="{ active: snowDensity === key }"
               @click="setSnowDensity(key as SnowDensityKey)"
@@ -1800,8 +1823,14 @@ onUnmounted(() => {
         </div>
 
         <div class="action-row">
-          <button class="firework-btn" @click="launchFestiveFireworks">🎆 绽放礼花</button>
-          <button class="santa-btn" @click="triggerSanta">🦌 召唤圣诞老人</button>
+          <button type="button" class="stage-action-btn stage-action-btn--accent" @click="launchFestiveFireworks">
+            <Sparkles :size="13" :stroke-width="1.9" aria-hidden="true" />
+            <span>绽放礼花</span>
+          </button>
+          <button type="button" class="stage-action-btn" @click="triggerSanta">
+            <Wand2 :size="13" :stroke-width="1.9" aria-hidden="true" />
+            <span>召唤雪橇</span>
+          </button>
         </div>
 
         <form class="wish-form" @submit.prevent="submitWish">
@@ -1809,17 +1838,19 @@ onUnmounted(() => {
             v-model="wishText"
             type="text"
             maxlength="40"
-            placeholder="写下圣诞愿望..."
+            placeholder="写下愿望，放飞天灯..."
             class="wish-input"
           />
-          <button type="submit" class="wish-submit">许愿</button>
+          <button type="submit" class="wish-submit" aria-label="放飞愿望">
+            <Send :size="13" :stroke-width="2" aria-hidden="true" />
+          </button>
         </form>
       </div>
     </div>
 
     <!-- Bottom Interaction Hint Pill -->
     <div class="hint-pill">
-      移动鼠标吹雪生星 · 点击夜空放烟花 · 拖拽3D旋转 · 点击礼盒拆惊喜
+      移动鼠标吹雪 · 点击夜空放烟花 · 拖拽旋转视角 · 点击礼盒拆惊喜
     </div>
   </div>
 </template>
@@ -1828,12 +1859,11 @@ onUnmounted(() => {
 .xmas-stage {
   position: relative;
   width: 100%;
-  min-height: calc(100vh - 72px);
+  min-height: calc(100vh - 59px);
   height: 100%;
   overflow: hidden;
-  background: #030712;
+  background: #06090e;
   user-select: none;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .xmas-canvas {
@@ -1850,19 +1880,22 @@ onUnmounted(() => {
 
 .wish-banner {
   position: absolute;
-  top: 26px;
+  top: 24px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 10px 24px;
-  border-radius: 999px;
-  background: rgba(20, 14, 6, 0.78);
-  border: 1px solid rgba(253, 224, 71, 0.6);
-  box-shadow: 0 0 28px rgba(251, 191, 36, 0.4);
-  backdrop-filter: blur(12px);
-  color: #fef08a;
-  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: var(--radius-pill);
+  background: rgba(20, 20, 19, 0.88);
+  border: 1px solid rgba(232, 198, 120, 0.55);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+  color: #f3cf7a;
+  font-size: 14px;
   font-weight: 500;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.02em;
   pointer-events: none;
   z-index: 15;
   white-space: nowrap;
@@ -1870,26 +1903,26 @@ onUnmounted(() => {
 
 .wish-fade-enter-active,
 .wish-fade-leave-active {
-  transition: opacity 0.45s ease, transform 0.45s ease;
+  transition: opacity 0.35s ease, transform 0.35s ease;
 }
 
 .wish-fade-enter-from,
 .wish-fade-leave-to {
   opacity: 0;
-  transform: translate(-50%, -10px);
+  transform: translate(-50%, -8px);
 }
 
 .hud-container {
   position: absolute;
   top: 16px;
   right: 16px;
-  width: 276px;
-  border-radius: 16px;
-  background: rgba(10, 16, 32, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(16px);
-  color: #f1f5f9;
+  width: 268px;
+  border-radius: var(--radius-md);
+  background: rgba(20, 20, 19, 0.86);
+  border: 1px solid rgba(245, 243, 238, 0.14);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(12px);
+  color: #f5f3ee;
   z-index: 20;
   overflow: hidden;
 }
@@ -1899,7 +1932,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(245, 243, 238, 0.1);
 }
 
 .hud-container.collapsed .hud-header {
@@ -1907,8 +1940,12 @@ onUnmounted(() => {
 }
 
 .hud-title {
-  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
   font-weight: 600;
+  color: #f5f3ee;
 }
 
 .hud-header-actions {
@@ -1919,35 +1956,40 @@ onUnmounted(() => {
 .icon-btn {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
-  color: #e2e8f0;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(245, 243, 238, 0.14);
+  background: rgba(245, 243, 238, 0.06);
+  color: #d6d3cb;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
 }
 
 .icon-btn:hover,
 .icon-btn.active {
-  background: rgba(251, 191, 36, 0.24);
-  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(232, 198, 120, 0.2);
+  border-color: rgba(232, 198, 120, 0.6);
+  color: #f3cf7a;
 }
 
 .hud-body {
   padding: 12px 14px 14px;
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 12px;
 }
 
 .section-label {
-  font-size: 11px;
-  color: #94a3b8;
-  margin-bottom: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #9e9b93;
+  margin-bottom: 6px;
 }
 
 .chip-grid {
@@ -1964,24 +2006,27 @@ onUnmounted(() => {
 .chip-btn {
   flex: 1;
   padding: 6px 8px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.05);
-  color: #cbd5e1;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(245, 243, 238, 0.12);
+  background: rgba(245, 243, 238, 0.04);
+  color: #d6d3cb;
   font-size: 12px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
 }
 
 .chip-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(245, 243, 238, 0.1);
+  color: #ffffff;
 }
 
 .chip-btn.active {
-  background: rgba(251, 191, 36, 0.22);
-  border-color: rgba(251, 191, 36, 0.65);
-  color: #fef08a;
-  font-weight: 500;
+  background: #f5f3ee;
+  border-color: #f5f3ee;
+  color: #141413;
+  font-weight: 600;
 }
 
 .action-row {
@@ -1990,31 +2035,36 @@ onUnmounted(() => {
   gap: 6px;
 }
 
-.firework-btn,
-.santa-btn {
+.stage-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   padding: 8px 6px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(245, 243, 238, 0.18);
+  background: rgba(245, 243, 238, 0.08);
+  color: #f5f3ee;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.12s ease, filter 0.15s ease;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
 
-.firework-btn {
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  background: linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(245, 158, 11, 0.3));
-  color: #fef2f2;
+.stage-action-btn:hover {
+  background: rgba(245, 243, 238, 0.16);
+  border-color: rgba(245, 243, 238, 0.35);
 }
 
-.santa-btn {
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(139, 92, 246, 0.24));
-  color: #e0f2fe;
+.stage-action-btn--accent {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
 }
 
-.firework-btn:hover,
-.santa-btn:hover {
-  filter: brightness(1.15);
+.stage-action-btn--accent:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 .wish-form {
@@ -2026,35 +2076,37 @@ onUnmounted(() => {
   flex: 1;
   min-width: 0;
   padding: 7px 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background: rgba(0, 0, 0, 0.3);
-  color: #f8fafc;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(245, 243, 238, 0.16);
+  background: rgba(0, 0, 0, 0.35);
+  color: #f5f3ee;
   font-size: 12px;
   outline: none;
 }
 
 .wish-input::placeholder {
-  color: #64748b;
+  color: #8c8982;
 }
 
 .wish-input:focus {
-  border-color: rgba(251, 191, 36, 0.6);
+  border-color: #f3cf7a;
 }
 
 .wish-submit {
-  padding: 7px 12px;
-  border-radius: 8px;
+  width: 34px;
+  border-radius: var(--radius-sm);
   border: none;
-  background: #f59e0b;
-  color: #1c1917;
-  font-size: 12px;
-  font-weight: 600;
+  background: #f3cf7a;
+  color: #141413;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  transition: filter var(--dur-fast) ease;
 }
 
 .wish-submit:hover {
-  background: #fbbf24;
+  filter: brightness(1.06);
 }
 
 .hint-pill {
@@ -2063,14 +2115,27 @@ onUnmounted(() => {
   left: 50%;
   transform: translateX(-50%);
   padding: 6px 16px;
-  border-radius: 999px;
-  background: rgba(10, 16, 32, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-pill);
+  background: rgba(20, 20, 19, 0.72);
+  border: 1px solid rgba(245, 243, 238, 0.12);
   backdrop-filter: blur(8px);
-  color: rgba(226, 232, 240, 0.78);
+  color: rgba(245, 243, 238, 0.8);
   font-size: 12px;
   pointer-events: none;
   white-space: nowrap;
   z-index: 10;
+}
+
+@media (max-width: 640px) {
+  .hud-container {
+    width: calc(100% - 32px);
+    max-width: 280px;
+  }
+
+  .hint-pill {
+    max-width: calc(100% - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 </style>

@@ -1,5 +1,25 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, type Component } from 'vue'
+import {
+  Award,
+  Bell,
+  CheckCircle2,
+  Clock,
+  Coffee,
+  Compass,
+  Crown,
+  Flame,
+  Footprints,
+  Gift,
+  Heart,
+  Music,
+  RotateCcw,
+  Snowflake,
+  Sparkles,
+  Star,
+  TreePine,
+  Trophy
+} from 'lucide-vue-next'
 
 type DifficultyKey = 'easy' | 'classic' | 'challenge'
 
@@ -15,7 +35,7 @@ interface DifficultyConfig {
 interface CardItem {
   id: number
   pairId: number
-  icon: string
+  icon: Component
   name: string
   accent: string
   isFlipped: boolean
@@ -38,29 +58,28 @@ const DIFFICULTIES: DifficultyConfig[] = [
   { key: 'challenge', label: '挑战', gridLabel: '6×4', cols: 6, rows: 4, pairs: 12 },
 ]
 
-const FESTIVE_POOL = [
-  { pairId: 1, icon: '🎄', name: '圣诞树', accent: '#22c55e' },
-  { pairId: 2, icon: '🎅', name: '圣诞老人', accent: '#ef4444' },
-  { pairId: 3, icon: '🎁', name: '礼物盒', accent: '#f59e0b' },
-  { pairId: 4, icon: '⛄', name: '雪人', accent: '#38bdf8' },
-  { pairId: 5, icon: '🦌', name: '驯鹿', accent: '#d97706' },
-  { pairId: 6, icon: '🔔', name: '金铃铛', accent: '#eab308' },
-  { pairId: 7, icon: '❄️', name: '雪花', accent: '#60a5fa' },
-  { pairId: 8, icon: '🧦', name: '圣诞袜', accent: '#f43f5e' },
-  { pairId: 9, icon: '🕯️', name: '蜡烛', accent: '#fb923c' },
-  { pairId: 10, icon: '⭐', name: '圣诞星', accent: '#facc15' },
-  { pairId: 11, icon: '🍪', name: '姜饼人', accent: '#b45309' },
-  { pairId: 12, icon: '🛷', name: '雪橇', accent: '#c084fc' },
+const FESTIVE_POOL: { pairId: number; icon: Component; name: string; accent: string }[] = [
+  { pairId: 1, icon: TreePine, name: '冬青松', accent: '#1f4437' },
+  { pairId: 2, icon: Gift, name: '礼盒', accent: '#c84b31' },
+  { pairId: 3, icon: Snowflake, name: '雪花', accent: '#2b5b7a' },
+  { pairId: 4, icon: Bell, name: '金铃', accent: '#b8821d' },
+  { pairId: 5, icon: Star, name: '星辰', accent: '#a66b1e' },
+  { pairId: 6, icon: Flame, name: '壁炉', accent: '#b8432e' },
+  { pairId: 7, icon: Coffee, name: '热饮', accent: '#6d4c3d' },
+  { pairId: 8, icon: Heart, name: '暖意', accent: '#a83c4b' },
+  { pairId: 9, icon: Music, name: '乐章', accent: '#3d5a58' },
+  { pairId: 10, icon: Compass, name: '北极星', accent: '#374761' },
+  { pairId: 11, icon: Crown, name: '桂冠', accent: '#8c6222' },
+  { pairId: 12, icon: Sparkles, name: '霜花', accent: '#4b6b52' },
 ]
 
 const CONFETTI_COLORS = [
-  '#ef4444',
-  '#22c55e',
-  '#facc15',
-  '#38bdf8',
-  '#f472b6',
-  '#fb923c',
-  '#ffffff',
+  '#c84b31',
+  '#1f4437',
+  '#c9942c',
+  '#2b5b7a',
+  '#4b6b52',
+  '#141413',
 ]
 
 const difficulty = ref<DifficultyKey>('classic')
@@ -98,13 +117,13 @@ const formattedTime = computed(() => {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
 })
 
-const confettiPieces = Array.from({ length: 36 }, (_, i) => ({
+const confettiPieces = Array.from({ length: 30 }, (_, i) => ({
   id: i,
-  left: `${(i * 2.8 + (i % 5) * 3) % 100}%`,
-  delay: `${(i % 9) * 0.12}s`,
+  left: `${(i * 3.3 + (i % 5) * 3) % 100}%`,
+  delay: `${(i % 8) * 0.14}s`,
   duration: `${2.2 + (i % 5) * 0.35}s`,
   color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-  size: `${6 + (i % 4) * 2}px`,
+  size: `${6 + (i % 3) * 2}px`,
 }))
 
 function scheduleTimeout(fn: () => void, ms: number) {
@@ -245,7 +264,7 @@ function handleCardClick(index: number) {
     scheduleTimeout(() => {
       firstCard.justMatched = false
       secondCard.justMatched = false
-    }, 700)
+    }, 650)
 
     if (matchedPairs.value === currentConfig.value.pairs) {
       stopTimer()
@@ -263,7 +282,7 @@ function handleCardClick(index: number) {
       secondCard.isFlipped = false
       flippedIndices.value = []
       isLocked.value = false
-    }, 780)
+    }, 760)
   }
 }
 
@@ -289,8 +308,8 @@ onUnmounted(() => {
   <div class="memory-game">
     <header class="game-header">
       <div class="title-block">
-        <span class="title-badge">🎄 圣诞记忆翻翻乐</span>
-        <h2 class="game-title">Festive Memory Match</h2>
+        <p class="title-kicker">WINTER MEMORY EDITION</p>
+        <h1 class="game-title">节日记忆翻牌</h1>
       </div>
 
       <div class="difficulty-tabs" role="tablist" aria-label="游戏难度">
@@ -312,31 +331,37 @@ onUnmounted(() => {
 
     <section class="stats-bar" aria-label="游戏数据">
       <div class="stat-pill">
-        <span class="stat-label">⏱️ 用时</span>
+        <Clock :size="14" :stroke-width="1.8" class="stat-icon" aria-hidden="true" />
+        <span class="stat-label">用时</span>
         <strong class="stat-value">{{ formattedTime }}</strong>
       </div>
       <div class="stat-pill">
-        <span class="stat-label">👣 步数</span>
+        <Footprints :size="14" :stroke-width="1.8" class="stat-icon" aria-hidden="true" />
+        <span class="stat-label">步数</span>
         <strong class="stat-value">{{ moves }}</strong>
       </div>
       <div class="stat-pill" :class="{ 'combo-hot': combo >= 2 }">
-        <span class="stat-label">🔥 连击</span>
+        <Flame :size="14" :stroke-width="1.8" class="stat-icon" aria-hidden="true" />
+        <span class="stat-label">连击</span>
         <strong class="stat-value">{{ combo }}x</strong>
       </div>
       <div class="stat-pill">
-        <span class="stat-label">✨ 配对</span>
+        <CheckCircle2 :size="14" :stroke-width="1.8" class="stat-icon" aria-hidden="true" />
+        <span class="stat-label">配对</span>
         <strong class="stat-value">{{ matchedPairs }} / {{ currentConfig.pairs }}</strong>
       </div>
-      <div class="stat-pill best-pill">
-        <span class="stat-label">🏆 最佳</span>
+      <div class="stat-pill">
+        <Trophy :size="14" :stroke-width="1.8" class="stat-icon stat-icon--best" aria-hidden="true" />
+        <span class="stat-label">最佳</span>
         <strong class="stat-value best-text">{{ formatRecord(currentBest) }}</strong>
       </div>
       <button type="button" class="reset-btn" @click="initGame()">
-        🔄 重新开始
+        <RotateCcw :size="14" :stroke-width="1.9" aria-hidden="true" />
+        <span>重新开始</span>
       </button>
     </section>
 
-    <main
+    <div
       class="board-grid"
       :style="{
         gridTemplateColumns: `repeat(${currentConfig.cols}, minmax(0, 1fr))`,
@@ -347,7 +372,7 @@ onUnmounted(() => {
         :key="card.id"
         type="button"
         class="card-scene"
-        :aria-label="card.isFlipped || card.isMatched ? card.name : '未翻开的圣诞卡片'"
+        :aria-label="card.isFlipped || card.isMatched ? card.name : '未翻开的卡片'"
         :disabled="card.isMatched"
         @click="handleCardClick(index)"
       >
@@ -361,15 +386,17 @@ onUnmounted(() => {
           :style="{ '--card-accent': card.accent }"
         >
           <div class="card-face card-back">
-            <span class="back-star">❄️</span>
+            <div class="card-back-frame">
+              <Snowflake :size="22" :stroke-width="1.6" aria-hidden="true" />
+            </div>
           </div>
           <div class="card-face card-front">
-            <span class="card-icon">{{ card.icon }}</span>
-            <span v-if="card.justMatched" class="sparkle-ring" aria-hidden="true">✨</span>
+            <component :is="card.icon" :size="28" :stroke-width="1.75" class="card-glyph" aria-hidden="true" />
+            <span class="card-name">{{ card.name }}</span>
           </div>
         </div>
       </button>
-    </main>
+    </div>
 
     <Transition name="fade">
       <div v-if="isWon" class="victory-overlay" role="dialog" aria-modal="true" aria-label="游戏胜利">
@@ -390,9 +417,11 @@ onUnmounted(() => {
         </div>
 
         <div class="victory-card">
-          <div class="victory-emoji">🎉🎄🎁</div>
-          <h3>圣诞配对大成功！</h3>
-          <p v-if="isNewRecord" class="new-record-badge">🏆 刷新 {{ currentConfig.label }} 最佳记录！</p>
+          <div class="victory-badge">
+            <Award :size="24" :stroke-width="1.8" aria-hidden="true" />
+          </div>
+          <h3>配对完成</h3>
+          <p v-if="isNewRecord" class="new-record-badge">刷新「{{ currentConfig.label }}」难度最佳记录</p>
 
           <div class="victory-stats">
             <div>
@@ -410,7 +439,8 @@ onUnmounted(() => {
           </div>
 
           <button type="button" class="play-again-btn" @click="initGame()">
-            ✨ 再玩一次 Play Again
+            <RotateCcw :size="15" :stroke-width="1.9" aria-hidden="true" />
+            <span>再来一局</span>
           </button>
         </div>
       </div>
@@ -421,14 +451,15 @@ onUnmounted(() => {
 <style scoped>
 .memory-game {
   position: relative;
-  max-width: 760px;
+  width: 100%;
+  max-width: 780px;
   margin: 0 auto;
-  padding: 20px;
-  border-radius: 20px;
-  background: radial-gradient(circle at top, #1b3a2b 0%, #0f1f1a 55%, #0a1214 100%);
-  color: #f8fafc;
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink-primary);
   overflow: hidden;
 }
 
@@ -438,71 +469,67 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
+  padding-bottom: 16px;
   margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
 }
 
-.title-badge {
-  display: inline-block;
-  font-size: 12px;
+.title-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
   font-weight: 600;
-  color: #fde047;
-  background: rgba(250, 204, 21, 0.14);
-  border: 1px solid rgba(250, 204, 21, 0.35);
-  padding: 3px 10px;
-  border-radius: 999px;
+  letter-spacing: 0.1em;
+  color: var(--pine);
   margin-bottom: 4px;
 }
 
 .game-title {
   margin: 0;
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
-  letter-spacing: 0.3px;
-  background: linear-gradient(90deg, #ffffff, #bbf7d0, #fde047);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
 }
 
 .difficulty-tabs {
   display: flex;
-  gap: 8px;
-  background: rgba(15, 23, 42, 0.55);
-  padding: 5px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border);
 }
 
 .diff-btn {
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  align-items: baseline;
+  gap: 6px;
   padding: 6px 12px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: #cbd5e1;
+  color: var(--ink-secondary);
   cursor: pointer;
   font-size: 13px;
   font-weight: 600;
-  transition: all 0.2s ease;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 
 .diff-btn small {
+  font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 400;
+  font-weight: 500;
   opacity: 0.75;
 }
 
 .diff-btn:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-primary);
 }
 
 .diff-btn.active {
-  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  background-color: var(--ink-primary);
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4);
 }
 
 .stats-bar {
@@ -510,56 +537,72 @@ onUnmounted(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 
 .stat-pill {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 7px 11px;
-  border-radius: 10px;
-  background: rgba(15, 23, 42, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border);
   font-size: 13px;
 }
 
+.stat-icon {
+  color: var(--ink-muted);
+}
+
+.stat-icon--best {
+  color: var(--accent);
+}
+
 .stat-label {
-  color: #94a3b8;
+  color: var(--ink-secondary);
 }
 
 .stat-value {
-  color: #f8fafc;
+  font-family: var(--font-mono);
+  color: var(--ink-primary);
   font-variant-numeric: tabular-nums;
 }
 
 .combo-hot {
-  border-color: rgba(251, 146, 60, 0.65);
-  background: rgba(234, 88, 12, 0.2);
-  box-shadow: 0 0 12px rgba(251, 146, 60, 0.28);
+  border-color: var(--accent-border);
+  background-color: var(--accent-soft);
+}
+
+.combo-hot .stat-icon,
+.combo-hot .stat-value {
+  color: var(--accent);
 }
 
 .best-text {
   font-size: 12px;
-  color: #fde047;
 }
 
 .reset-btn {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 8px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 10px;
-  background: rgba(30, 41, 59, 0.8);
-  color: #f8fafc;
+  border: 1px solid var(--ink-primary);
+  border-radius: var(--radius-sm);
+  background-color: var(--ink-primary);
+  color: #ffffff;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.15s ease, background 0.2s ease;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
 
 .reset-btn:hover {
-  background: rgba(51, 65, 85, 0.95);
-  transform: translateY(-1px);
+  background-color: var(--accent);
+  border-color: var(--accent);
 }
 
 .board-grid {
@@ -587,7 +630,7 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.48s var(--ease-out);
 }
 
 .card-inner.is-flipped {
@@ -598,58 +641,66 @@ onUnmounted(() => {
   position: absolute;
   inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: 14px;
+  gap: 6px;
+  border-radius: var(--radius-md);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   user-select: none;
 }
 
 .card-back {
-  background: linear-gradient(145deg, #991b1b, #7f1d1d);
-  border: 2px solid rgba(250, 204, 21, 0.35);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35), inset 0 0 18px rgba(250, 204, 21, 0.12);
+  background-color: var(--pine);
+  border: 1px solid #163228;
+  padding: 8px;
+  box-shadow: var(--shadow-xs);
+  transition: background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.card-back-frame {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  border: 1px solid rgba(245, 243, 238, 0.22);
+  display: grid;
+  place-items: center;
+  color: rgba(245, 243, 238, 0.8);
 }
 
 .card-scene:hover:not(:disabled) .card-back {
-  border-color: rgba(250, 204, 21, 0.75);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45), 0 0 14px rgba(250, 204, 21, 0.25);
-}
-
-.back-star {
-  font-size: clamp(22px, 4vw, 32px);
-  filter: drop-shadow(0 2px 6px rgba(255, 255, 255, 0.35));
+  background-color: #265444;
+  border-color: var(--ink-primary);
 }
 
 .card-front {
   transform: rotateY(180deg);
-  background: linear-gradient(145deg, #1e293b, #0f172a);
-  border: 2px solid var(--card-accent, #38bdf8);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4), 0 0 14px color-mix(in srgb, var(--card-accent) 35%, transparent);
+  background-color: var(--bg-paper);
+  border: 1.5px solid var(--card-accent, var(--ink-primary));
+  color: var(--card-accent, var(--ink-primary));
+  box-shadow: var(--shadow-xs);
 }
 
 .card-inner.is-matched .card-front {
-  background: linear-gradient(145deg, #14532d, #0f172a);
-  border-color: #4ade80;
-  box-shadow: 0 0 18px rgba(74, 222, 128, 0.45);
+  background-color: var(--pine-soft);
+  border-color: var(--pine);
+  color: var(--pine);
 }
 
 .card-inner.just-matched .card-front {
-  animation: match-pop 0.65s ease;
+  animation: match-pop 0.55s var(--ease-out);
 }
 
-.card-icon {
-  font-size: clamp(28px, 5vw, 44px);
-  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--card-accent) 60%, transparent));
+.card-glyph {
+  flex-shrink: 0;
 }
 
-.sparkle-ring {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  font-size: 16px;
-  animation: sparkle-fade 0.7s ease forwards;
+.card-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
 }
 
 @keyframes match-pop {
@@ -657,25 +708,10 @@ onUnmounted(() => {
     transform: rotateY(180deg) scale(1);
   }
   45% {
-    transform: rotateY(180deg) scale(1.08);
+    transform: rotateY(180deg) scale(1.06);
   }
   100% {
     transform: rotateY(180deg) scale(1);
-  }
-}
-
-@keyframes sparkle-fade {
-  0% {
-    opacity: 0;
-    transform: scale(0.5) rotate(0deg);
-  }
-  40% {
-    opacity: 1;
-    transform: scale(1.2) rotate(20deg);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.4) rotate(45deg);
   }
 }
 
@@ -687,8 +723,8 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(6, 12, 16, 0.82);
-  backdrop-filter: blur(6px);
+  background-color: rgba(245, 243, 238, 0.88);
+  backdrop-filter: blur(5px);
 }
 
 .confetti-layer {
@@ -702,7 +738,7 @@ onUnmounted(() => {
   position: absolute;
   top: -12px;
   border-radius: 2px;
-  opacity: 0.9;
+  opacity: 0.85;
   animation: confetti-fall linear infinite;
 }
 
@@ -721,76 +757,87 @@ onUnmounted(() => {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 380px;
+  max-width: 360px;
   padding: 28px 24px;
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   text-align: center;
-  background: linear-gradient(160deg, #1e293b, #0f172a);
-  border: 1px solid rgba(250, 204, 21, 0.45);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(250, 204, 21, 0.18);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
 }
 
-.victory-emoji {
-  font-size: 38px;
-  margin-bottom: 8px;
+.victory-badge {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 12px;
+  border-radius: var(--radius-md);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
 }
 
 .victory-card h3 {
   margin: 0 0 8px;
   font-size: 22px;
-  color: #fde047;
+  font-weight: 700;
+  color: var(--ink-primary);
 }
 
 .new-record-badge {
   display: inline-block;
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(250, 204, 21, 0.18);
-  color: #fde047;
-  font-size: 13px;
+  border-radius: var(--radius-pill);
+  background-color: var(--pine-soft);
+  color: var(--pine);
+  font-size: 12px;
   font-weight: 600;
 }
 
 .victory-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin: 16px 0 22px;
+  gap: 8px;
+  margin: 16px 0 20px;
   padding: 12px;
-  border-radius: 12px;
-  background: rgba(15, 23, 42, 0.65);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border);
 }
 
 .victory-stats span {
   display: block;
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--ink-muted);
   margin-bottom: 4px;
 }
 
 .victory-stats strong {
-  font-size: 16px;
-  color: #f8fafc;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--ink-primary);
 }
 
 .play-again-btn {
   width: 100%;
-  padding: 12px 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 11px 18px;
   border: none;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #16a34a, #15803d);
+  border-radius: var(--radius-sm);
+  background-color: var(--ink-primary);
   color: #ffffff;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(22, 163, 74, 0.4);
-  transition: transform 0.15s ease, filter 0.2s ease;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
 .play-again-btn:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.08);
+  background-color: var(--accent);
 }
 
 .fade-enter-active,
@@ -803,18 +850,21 @@ onUnmounted(() => {
   opacity: 0;
 }
 
-@media (max-width: 540px) {
+@media (max-width: 600px) {
   .memory-game {
-    padding: 14px;
+    padding: 16px;
   }
 
   .board-grid {
     gap: 8px;
   }
 
+  .card-name {
+    display: none;
+  }
+
   .reset-btn {
     margin-left: 0;
-    width: 100%;
   }
 }
 </style>
